@@ -1,0 +1,372 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { COMPETENCIES } from '../data';
+import { 
+  Award, 
+  Map, 
+  TrendingUp, 
+  Briefcase, 
+  ChevronRight, 
+  ArrowRight,
+  ShieldAlert,
+  GraduationCap,
+  Sparkles
+} from 'lucide-react';
+
+export default function CompetenciesView() {
+  const [activeCategory, setActiveCategory] = useState<'Tous' | 'GPEC' | 'Mobilité' | 'Manager GRH' | 'Outils & Stratégie'>('Tous');
+  const [selectedCompId, setSelectedCompId] = useState<string | null>(COMPETENCIES[0]?.id || null);
+
+  // GPEC Simulator States
+  const [sourceJob, setSourceJob] = useState<string>('conducteur_ligne');
+  const [targetJob, setTargetJob] = useState<string>('superviseur_ia');
+  const [showSimResult, setShowSimResult] = useState<boolean>(true);
+
+  const categories = ['Tous', 'GPEC', 'Mobilité', 'Manager GRH', 'Outils & Stratégie'] as const;
+
+  const filteredComp = COMPETENCIES.filter(
+    comp => activeCategory === 'Tous' || comp.category === activeCategory
+  );
+
+  const selectedComp = COMPETENCIES.find(c => c.id === selectedCompId);
+
+  // Business logic for GPEC transition simulator
+  const simulations: Record<string, Record<string, {
+    compatibility: number;
+    gapItems: string[];
+    actionPlan: string[];
+    durationMonths: number;
+  }>> = {
+    conducteur_ligne: {
+      superviseur_ia: {
+        compatibility: 65,
+        gapItems: ['Supervision de capteurs connectés', 'Interprétation d’alertes prédictives', 'Pilotage de robots cobotiques'],
+        actionPlan: ['Module Certifiant IA & automatisme (80h)', 'Immersion binôme avec un superviseur senior (2 semaines)', 'Certification cybersécurité industrielle de base (OPCO)'],
+        durationMonths: 4
+      },
+      coordinateur_flux: {
+        compatibility: 80,
+        gapItems: ['Gestion de stock informatisée', 'Organisation des flux logistiques Juste-à-Temps', 'Négociation logistique de premier niveau'],
+        actionPlan: ['Formation d’adaptation d’outils ERP (30h)', 'Pratique accompagnée en logistique amont', 'Attestation de compétence d’exploitation'],
+        durationMonths: 2
+      }
+    },
+    assistant_admin: {
+      charge_gpec: {
+        compatibility: 55,
+        gapItems: ['Cartographie des profils de postes', 'Techniques d’entretiens de transition professionnelle', 'Analyse prospective de pyramide des âges'],
+        actionPlan: ['Titre professionnel - Assistant RH spécialisé GPEC (240h - CPF/transitoire)', 'Coaching direct avec Hamza Timoumi sur l’architecture de référentiels', 'Projet pratique blanc de re-conception de fiches de poste'],
+        durationMonths: 6
+      },
+      superviseur_ia: {
+        compatibility: 35,
+        gapItems: ['Maintenance d’équipements', 'Sûreté des environnements industriels', 'Analyse technique d’automatisme complexe'],
+        actionPlan: ['Remise à niveau scientifique (50h)', 'Formation intensive de ré-adaptation professionnelle en industrie verte', 'Suivi de tutorat hebdomadaire'],
+        durationMonths: 9
+      }
+    }
+  };
+
+  const getSimulationResult = () => {
+    const res = simulations[sourceJob]?.[targetJob];
+    if (res) return res;
+    // Default fallback
+    return {
+      compatibility: 70,
+      gapItems: ['Vérification approfondie du tronc commun de compétences', 'Adaptation aux processus métiers spécifiques'],
+      actionPlan: ['Audit initial d’orientation professionnelle', 'Construction de plan personnalisé avec support GRH'],
+      durationMonths: 3
+    };
+  };
+
+  const simResult = getSimulationResult();
+
+  return (
+    <div className="space-y-8">
+      {/* Introduction text */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 md:p-6 text-slate-705 shadow-sm">
+        <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-2 font-sans">
+          <Award className="w-5 h-5 text-slate-800" />
+          Ingénierie des Compétences & Pilotage de la Mobilité
+        </h3>
+        <p className="text-xs leading-relaxed text-left text-slate-600">
+          Mon approche de la GRH repose sur un alignement rigoureux des expertises. J'aide à identifier les compétences dormantes et à formaliser des solutions à haute valeur ajoutée opérationnelle pour transformer les menaces de compétences clés en tremplins de mobilité active.
+        </p>
+      </div>
+
+      {/* Competencies interactive matrix */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left column: Categories & interactive checklist */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 rounded-xl">
+            {categories.map(cat => (
+              <button
+                key={cat}
+                onClick={() => {
+                  setActiveCategory(cat);
+                  // Auto select first entry in newly selected category list
+                  const matches = COMPETENCIES.filter(c => cat === 'Tous' || c.category === cat);
+                  if (matches.length > 0) {
+                    setSelectedCompId(matches[0].id);
+                  }
+                }}
+                className={`px-3 py-1.5 rounded-lg text-4xs md:text-3xs font-extrabold tracking-wider uppercase transition-all flex-1 text-center ${
+                  activeCategory === cat
+                    ? 'bg-slate-900 text-slate-50'
+                    : 'text-slate-600 hover:bg-slate-150 hover:text-slate-900'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2.5 max-h-[350px] overflow-y-auto pr-1">
+            {filteredComp.map(comp => (
+              <motion.div
+                key={comp.id}
+                onClick={() => setSelectedCompId(comp.id)}
+                className={`p-3.5 rounded-xl border transition-all text-left cursor-pointer relative ${
+                  selectedCompId === comp.id
+                    ? 'border-slate-800 bg-slate-50 shadow-sm'
+                    : 'border-slate-200 hover:border-slate-400 bg-white'
+                }`}
+                whileHover={{ x: 2 }}
+              >
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className={`text-4xs font-extrabold tracking-widest uppercase px-2 py-0.5 rounded ${
+                    comp.category === 'GPEC' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' :
+                    comp.category === 'Mobilité' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
+                    comp.category === 'Manager GRH' ? 'bg-slate-100 text-slate-800 border border-slate-200' :
+                    'bg-slate-50 text-slate-700'
+                  }`}>
+                    {comp.category}
+                  </span>
+                  
+                  <span className="text-3xs font-bold text-slate-505">{comp.level}%</span>
+                </div>
+                
+                <h4 className="text-xs font-bold text-slate-900 line-clamp-1">
+                  {comp.name}
+                </h4>
+
+                {/* Micro strength visual slider line */}
+                <div className="w-full bg-slate-100 h-1 rounded-full mt-2 overflow-hidden">
+                  <motion.div 
+                    className={`h-full rounded-full ${
+                      comp.category === 'GPEC' ? 'bg-indigo-500' :
+                      comp.category === 'Mobilité' ? 'bg-emerald-505' :
+                      'bg-slate-800'
+                    }`}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${comp.level}%` }}
+                    transition={{ duration: 0.8 }}
+                  />
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right column: Deep detail card display */}
+        <div className="lg:col-span-7 h-full">
+          <AnimatePresence mode="wait">
+            {selectedComp ? (
+              <motion.div
+                key={selectedComp.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="bg-slate-900 text-slate-100 rounded-2xl p-6 border border-slate-800 shadow-xl h-full flex flex-col justify-between text-left"
+              >
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="text-3xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-widest bg-slate-800 text-slate-200 border border-slate-700">
+                      Focus Expertise {selectedComp.category}
+                    </span>
+                  </div>
+
+                  <h3 className="text-lg font-bold text-white font-sans leading-snug">
+                    {selectedComp.name}
+                  </h3>
+
+                  <div className="mt-4 space-y-4">
+                    <div>
+                      <p className="text-4xs text-slate-400 uppercase tracking-widest font-extrabold mb-1">Description d'Intervention</p>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        {selectedComp.description}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-4xs text-slate-400 uppercase tracking-widest font-extrabold mb-2.5">Savoir-faire et livrables associés</p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-slate-300">
+                        {selectedComp.subskills.map((sub, index) => (
+                          <div 
+                            key={index} 
+                            className="flex items-start gap-1.5 p-2 bg-slate-800/50 rounded-lg text-xs hover:bg-slate-800 transition-colors"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
+                            <span>{sub}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-slate-800 pt-4 flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-3xs text-slate-400">
+                    <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Mise en oeuvre en ETI, Conseil & Grand Groupe</span>
+                  </div>
+                  <span className="text-2xs font-bold text-slate-300 flex items-center gap-1.5">
+                    Niveau Expert <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                  </span>
+                </div>
+              </motion.div>
+            ) : (
+              <div className="bg-slate-50 rounded-2xl p-10 text-center border border-dashed border-slate-200 text-slate-500 flex flex-col items-center justify-center h-full">
+                <Briefcase className="w-10 h-10 text-slate-350 mb-2" />
+                <span className="text-xs">Sélectionnez une compétence pour analyser son plan de savoir-faire</span>
+              </div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* ================= GPEC TRANSITION SIMULATOR SECTION ================= */}
+      <div className="border border-slate-200 rounded-2xl p-6 bg-gradient-to-br from-white to-slate-50 shadow-md">
+        <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-slate-200">
+          <div>
+            <h4 className="text-sm font-extrabold text-slate-850 flex items-center gap-2 text-left">
+              <Map className="w-4.5 h-4.5 text-slate-700 animate-pulse" />
+              Simulateur GPEC d'Écarts & Passerelles Internes
+            </h4>
+            <p className="text-3xs text-slate-500 mt-0.5 text-left">
+              Testez un cas concret d'évolution de carrière d'équipe. Voyez comment nos solutions gèrent les écarts de compétences.
+            </p>
+          </div>
+          
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-4xs text-emerald-700 tracking-wider font-extrabold uppercase">Moteur Règle RH Actif</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 mt-5">
+          {/* Controls */}
+          <div className="md:col-span-5 space-y-4 text-left">
+            <div>
+              <label className="block text-4xs font-bold text-slate-400 uppercase tracking-wider mb-1.5 font-sans">Poste Actuel des Salariés</label>
+              <select
+                value={sourceJob}
+                onChange={(e) => {
+                  setSourceJob(e.target.value);
+                  setShowSimResult(true);
+                }}
+                className="w-full text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900 shadow-xs"
+              >
+                <option value="conducteur_ligne">Conduite de Ligne Industrielle Classique</option>
+                <option value="assistant_admin">Assistant Administratif / Secrétariat Général</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-4xs font-bold text-slate-400 uppercase tracking-wider mb-1.5 font-sans">Métier Cible d'Évolution (Reconversion)</label>
+              <select
+                value={targetJob}
+                onChange={(e) => {
+                  setTargetJob(e.target.value);
+                  setShowSimResult(true);
+                }}
+                className="w-full text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900 shadow-xs"
+              >
+                <option value="superviseur_ia">Superviseur de Flux Agro-Industriels IA</option>
+                <option value="coordinateur_flux">Coordinateur de Flux Logistiques J-A-T</option>
+                <option value="charge_gpec">Chargé(e) d'Administration RH & GPEC</option>
+              </select>
+            </div>
+
+            <button
+              onClick={() => setShowSimResult(!showSimResult)}
+              className="w-full text-3xs font-extrabold uppercase bg-slate-900 text-white tracking-wider py-2.5 rounded-xl hover:bg-slate-800 active:scale-98 transition-all flex items-center justify-center gap-1 shadow-sm Cursor-pointer"
+            >
+              <TrendingUp className="w-3.5 h-3.5 text-white" />
+              Réanalyser la Passerelle Métier
+            </button>
+          </div>
+
+          {/* Results Analysis */}
+          <div className="md:col-span-7">
+            {showSimResult ? (
+              <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-inner space-y-4">
+                {/* Metric Compatibility Circle/Stats */}
+                <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-3">
+                  <div className="text-left">
+                    <span className="text-4xs text-slate-400 font-extrabold uppercase tracking-wider">Indice de Proximité Métier</span>
+                    <div className="flex items-baseline gap-1 mt-0.5">
+                      <span className={`text-2xl font-black ${
+                        simResult.compatibility >= 75 ? 'text-emerald-600' :
+                        simResult.compatibility >= 50 ? 'text-slate-800' : 'text-rose-600'
+                      }`}>
+                        {simResult.compatibility}%
+                      </span>
+                      <span className="text-3xs text-slate-400">de compétences acquises</span>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-4xs text-slate-400 font-extrabold uppercase tracking-wider">Durée de formation estimée</span>
+                    <p className="text-xs font-extrabold text-slate-900 mt-1 flex items-center justify-end gap-1">
+                      <GraduationCap className="w-4 h-4 text-slate-500" />
+                      {simResult.durationMonths} Mois
+                    </p>
+                  </div>
+                </div>
+
+                {/* Gaps List */}
+                <div>
+                  <h5 className="text-3xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1 mb-2">
+                    <ShieldAlert className="w-3 h-3 text-red-500" />
+                    Écarts Détectés (Compétences à combler)
+                  </h5>
+                  <div className="space-y-1.5">
+                    {simResult.gapItems.map((gap, i) => (
+                      <div key={i} className="flex items-baseline gap-1.5 text-slate-700 text-xs text-left">
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0 mt-2" />
+                        <span className="leading-relaxed">{gap}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Training Actions Plan suggested by Hamza */}
+                <div className="bg-slate-900 text-slate-100 p-3.5 rounded-xl border border-slate-800">
+                  <h5 className="text-3xs font-black text-slate-300 uppercase tracking-widest flex items-center gap-1 mb-2 font-mono text-left">
+                    <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+                    Ingénierie Formation - Recommandation de Hamza
+                  </h5>
+                  <div className="space-y-1.5">
+                    {simResult.actionPlan.map((act, i) => (
+                      <div key={i} className="flex items-start gap-2 text-slate-300 text-xs text-left">
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <span>{act}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            ) : (
+              <div className="bg-slate-50 rounded-xl border border-dashed border-slate-200 h-full flex flex-col items-center justify-center p-8 text-center text-slate-500">
+                <TrendingUp className="w-8 h-8 text-slate-400 mb-2 animate-bounce" />
+                <p className="text-xs">Choisissez deux branches de métiers pour démarrer la cartographie prévisionnelle en direct.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
